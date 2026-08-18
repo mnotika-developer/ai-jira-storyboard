@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useNavigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 
@@ -15,8 +15,15 @@ function Landing() {
 
   const storiesOnBoard = stories.length
 
+  // The stream state lives in StoryboardProvider (module-level context), so a
+  // completed generation leaves `status === 'done'` behind after navigating
+  // away. This ref records whether THIS Landing mount actually started a
+  // generation, so the auto-redirect only fires for a new run — never just
+  // because a previous one finished and left its state behind.
+  const startedRef = useRef(false)
+
   useEffect(() => {
-    if (status === 'done' && count > 0) {
+    if (startedRef.current && status === 'done' && count > 0) {
       const timeout = setTimeout(() => {
         navigate('/board')
       }, 1000)
@@ -26,6 +33,7 @@ function Landing() {
   }, [status, count, navigate])
 
   const handleGenerate = (requirement: string) => {
+    startedRef.current = true
     generate(requirement)
   }
 
